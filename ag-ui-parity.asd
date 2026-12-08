@@ -1,5 +1,5 @@
 (defsystem "ag-ui-parity"
-  :version "0.2.0"
+  :version "0.2.1"
   :description "Interop canary: ag-ui-protocol vs official Node/Python AG-UI SDKs"
   :author "egao1980"
   :license "MIT"
@@ -19,7 +19,7 @@
                "http-server-backend-hunchentoot"
                "babel"
                "uiop"
-               "usocket"
+               (:version "parity-harness" "0.1.0")
                "rove")
   :properties (:cl-repo
                (:ci (:with ("dissect" "cl-stack-ssl")
