@@ -185,53 +185,23 @@
   (call-with-lisp-http-server
    (lambda (url) (lisp-talk url :format :oneof))))
 
-(defun %proto-codec ()
-  (uiop:native-namestring
-   (merge-pathnames "node/proto-codec.mjs" *peer-root*)))
-
-(defun %write-bytes (path octets)
-  (with-open-file (s path :direction :output
-                         :element-type '(unsigned-byte 8)
-                         :if-exists :supersede
-                         :if-does-not-exist :create)
-    (write-sequence octets s)))
-
-(defun %read-bytes (path)
-  (with-open-file (s path :element-type '(unsigned-byte 8))
-    (let ((buf (make-array (file-length s) :element-type '(unsigned-byte 8))))
-      (read-sequence buf s)
-      buf)))
+(defun %proto-codec (input mode output)
+  "Run peers/node/proto-codec.mjs MODE (encode / decode) on INPUT."
+  (multiple-value-bind (out err code)
+      (ph:run-peer (ph:node-command *harness* "proto-codec.mjs" mode)
+                   :input input :output output)
+    (unless (eql 0 code)
+      (error "node proto-codec ~a exited ~a~%~a" mode code err))
+    out))
 
 (defun node-proto-encode (event)
-  (uiop:with-temporary-file (:pathname in :keep t)
-    (uiop:with-temporary-file (:pathname out :keep t)
-      (unwind-protect
-           (progn
-             (with-open-file (s in :direction :output :if-exists :supersede)
-               (write-string (ag-ui-protocol:encode-ag-ui-event event
-                                                               :format :json)
-                             s))
-             (with-open-file (os out :direction :output
-                                    :element-type '(unsigned-byte 8)
-                                    :if-exists :supersede)
-               (uiop:run-program (list (which "node") (%proto-codec) "encode")
-                                 :input in :output os :error-output :string))
-             (%read-bytes out))
-        (ignore-errors (delete-file in))
-        (ignore-errors (delete-file out))))))
+  (%proto-codec (ag-ui-protocol:encode-ag-ui-event event :format :json)
+                "encode" :octets))
 
 (defun node-proto-decode (octets)
-  (uiop:with-temporary-file (:pathname in :keep t)
-    (uiop:with-temporary-file (:pathname out :keep t)
-      (unwind-protect
-           (progn
-             (%write-bytes in octets)
-             (uiop:run-program (list (which "node") (%proto-codec) "decode")
-                               :input in :output out :error-output :string)
-             (ag-ui-protocol:decode-ag-ui-event
-              (uiop:read-file-string out) :format :json))
-        (ignore-errors (delete-file in))
-        (ignore-errors (delete-file out))))))
+  (ag-ui-protocol:decode-ag-ui-event
+   (%proto-codec (coerce octets '(simple-array (unsigned-byte 8) (*))) "decode" :string)
+   :format :json))
 
 (defun lisp-oneof-node-roundtrip ()
   "Lisp↔Node @ag-ui/proto encode/decode for oneof catalog events."
@@ -307,10 +277,7 @@
 (defun foreign-http-client-talk (kind url)
   (let ((cmd (http-client-command kind url)))
     (multiple-value-bind (out err)
-        (uiop:run-program cmd
-                          :output :string
-                          :error-output :string
-                          :ignore-error-status t)
+        (ph:run-peer cmd)
       (let ((parsed (loop for line in (uiop:split-string out :separator '(#\newline))
                           for rec = (parse-json-line line)
                           when rec collect rec)))

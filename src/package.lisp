@@ -1,5 +1,6 @@
 (defpackage #:ag-ui-parity
   (:use #:cl)
+  (:local-nicknames (#:ph #:parity-harness))
   (:export #:*peer-root*
            #:peers-enabled-p
            #:peer-available-p
