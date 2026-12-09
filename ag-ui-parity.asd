@@ -1,7 +1,7 @@
 (defsystem "ag-ui-parity"
   :version "0.2.1"
   :description "Interop canary: ag-ui-protocol vs official Node/Python AG-UI SDKs"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "ag-ui-protocol" "0.4.0")
                "ag-ui-protocol/proto"
