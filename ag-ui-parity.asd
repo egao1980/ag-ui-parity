@@ -20,7 +20,7 @@
                "babel"
                "uiop"
                (:version "parity-harness" "0.1.0")
-               "rove")
+               (:version "rove" "0.15.1"))
   :properties (:cl-repo
                (:ci (:with ("dissect" "cl-stack-ssl")
                      :load-before-test ("cl+ssl" "cl-stack-ssl"
@@ -37,7 +37,7 @@
   :in-order-to ((test-op (test-op "ag-ui-parity/tests"))))
 
 (defsystem "ag-ui-parity/tests"
-  :depends-on ("ag-ui-parity" "rove")
+  :depends-on ("ag-ui-parity" (:version "rove" "0.15.1") (:version "rove-fixtures" "0.1.2"))
   :pathname "tests"
   :serial t
   :components ((:file "package")
